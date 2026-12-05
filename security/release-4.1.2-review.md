@@ -24,4 +24,4 @@ L’AAR local `nostr-sdk-0.45.1-notestr.1` est un fork construit avec Rust. La v
 
 ## Validation restante
 
-L’utilisateur a confirmé le fonctionnement du correctif avec la bêta 90. Le build final versionCode 91 n’a pas été installé séparément. La publication GitHub n’est pas encore effectuée.
+L’utilisateur a confirmé le fonctionnement du correctif avec la bêta 90. Le build final versionCode 91 n’a pas été installé séparément. Publication GitHub Android effectuée le 5 décembre 2026 : commit `602699f`, tag `v4.1.2`, [release publique](https://github.com/gerfondev/notestr-android/releases/tag/v4.1.2). L’APK et son fichier SHA-256 ont été téléchargés anonymement ; l’empreinte publique correspond au paquet contrôlé (`4219a9b76d7b0b00f6292243e3a558b69d58405ffbb3ed42ea241b49daec9dbb`) et sa signature v2 a été vérifiée.
