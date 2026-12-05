@@ -331,6 +331,7 @@ object Strings {
         "Ressource interdite" to "Resource blocked",
         "Réponse invalide de l’éditeur." to "Invalid response from the editor.",
         "Synchronisation en cours ; réessayer dans un instant." to "Synchronization in progress; try again shortly.",
+        "Échec de synchronisation des modifications." to "Unable to synchronize pending changes.",
         "Chaque relais doit être une URL wss:// valide sans identifiants ni fragment." to "Each relay must be a valid wss:// URL without credentials or a fragment.",
         "Indiquer au moins un relais wss://." to "Enter at least one wss:// relay.",
         "Port du relais invalide." to "Invalid relay port.",

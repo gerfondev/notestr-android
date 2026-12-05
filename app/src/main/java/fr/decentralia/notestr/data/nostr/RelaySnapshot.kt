@@ -1,14 +1,17 @@
 package fr.decentralia.notestr.data.nostr
 
 import java.util.UUID
+import java.net.URI
 import kotlinx.coroutines.*
 import org.nostrdevkit.sdk.*
 
 /** Unlike fetchEvents, absence of EOSE is never treated as an empty remote note. */
-internal suspend fun completeSnapshot(client: Client, relays: List<String>, author: PublicKey): List<Event> = coroutineScope {
+internal suspend fun completeSnapshot(client: Client, relays: List<String>, author: PublicKey): List<Event> = supervisorScope {
     require(relays.isNotEmpty()) { "Aucun relais configuré." }
     relays.map { address -> async {
-        withTimeout(20_000) {
+        val label = relayLabel(address)
+        try {
+          RelaySnapshotResult(label, withTimeout(20_000) {
             val relay = RelayUrl.parse(address)
             val result = mutableListOf<Event>()
             for (kind in listOf(NoteEvents.NOTE, NoteEvents.DELETE, NoteEvents.BACKUP)) {
@@ -52,6 +55,38 @@ internal suspend fun completeSnapshot(client: Client, relays: List<String>, auth
                 check(finished) { "Lecture incomplète des relais." }
             }
             result
+          }, null)
+        } catch (_: TimeoutCancellationException) {
+            RelaySnapshotResult(label, emptyList(), "délai dépassé après 20 secondes")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            val detail = error.message.orEmpty()
+                .replace(Regex("[\\p{Cntrl}&&[^\\r\\n\\t]]"), " ")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+                .take(160)
+            RelaySnapshotResult(label, emptyList(), detail.ifEmpty { error.javaClass.simpleName })
         }
-    } }.awaitAll().flatten()
+    } }.awaitAll().let { results ->
+        val failures = results.mapNotNull { it.failure?.let { reason -> "${it.relay}: $reason" } }
+        check(failures.isEmpty()) {
+            "Synchronisation suspendue ; relais en échec : ${failures.joinToString(" | ")}"
+        }
+        results.flatMap { it.events.orEmpty() }
+    }
 }
+
+private data class RelaySnapshotResult(
+    val relay: String,
+    val events: List<Event>,
+    val failure: String?
+)
+
+private fun relayLabel(address: String): String = runCatching {
+    val uri = URI(address)
+    buildString {
+        append(uri.host ?: "relais")
+        if (uri.port >= 0) append(":${uri.port}")
+    }
+}.getOrDefault("relais")

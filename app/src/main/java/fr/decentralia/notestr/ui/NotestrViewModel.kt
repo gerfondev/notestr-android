@@ -145,13 +145,28 @@ class NotestrViewModel(application: Application) : AndroidViewModel(application)
                 val result = active.syncPending()
                 if (expected != session) return@launch
                 val notes = result.getOrNull() ?: active.cached().getOrThrow()
-                if (expected == session) state = state.copy(notes = notes,
-                    message = if (notes.any { it.conflicted }) tr("Conflit : les deux versions sont conservées. Ouvrez la modification locale pour choisir.")
-                    else if (result.isSuccess && notes.none { it.pending }) tr("Modifications synchronisées.") else null)
+                if (expected == session) state = state.copy(notes = notes, message = when {
+                    notes.any { it.conflicted } -> tr("Conflit : les deux versions sont conservées. Ouvrez la modification locale pour choisir.")
+                    result.isFailure -> syncFailure(result.exceptionOrNull())
+                    notes.none { it.pending } -> tr("Modifications synchronisées.")
+                    else -> null
+                })
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { /* Durable pending edits remain visible and will be retried. */ }
+            catch (error: Exception) {
+                if (expected == session) state = state.copy(message = syncFailure(error))
+            }
             finally { if (expected == session) state = state.copy(syncing = false) }
         })
+    }
+
+    private fun syncFailure(error: Throwable?): String {
+        val detail = error?.message.orEmpty()
+            .replace(Regex("[\\p{Cntrl}&&[^\\r\\n\\t]]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .take(400)
+        return if (detail.isEmpty()) tr("Échec de synchronisation des modifications.")
+        else tr("Échec de synchronisation des modifications.") + " " + detail
     }
 
     fun setup(password: String, confirmation: String, privateKey: String, relayText: String) {
